@@ -1,0 +1,16 @@
+node_modules/
+dist/
+recordings/
+.venv/
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.env
+token.json
+credentials.json
+prompt.md
+*.wav
+*.mp4
+*.mov
+*.m4a
