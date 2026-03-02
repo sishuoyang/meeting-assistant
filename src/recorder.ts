@@ -6,7 +6,7 @@ export class Recorder {
   private exitCode: number | null = null;
   private exitSignal: NodeJS.Signals | null = null;
 
-  start(outputPath: string, micOutputPath?: string) {
+  start(outputPath: string, micOutputPath?: string, metaPath?: string) {
     if (this.process) {
       throw new Error("Recorder already running.");
     }
@@ -20,6 +20,9 @@ export class Recorder {
       if (micOutputPath) {
         args.push("--mic-output", micOutputPath);
       }
+    }
+    if (metaPath) {
+      args.push("--meta", metaPath);
     }
 
     this.process = spawn("swift", args, {

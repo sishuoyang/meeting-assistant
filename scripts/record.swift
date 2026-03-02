@@ -2,6 +2,65 @@
 import Foundation
 import AVFoundation
 import ScreenCaptureKit
+import CoreAudio
+
+@available(macOS 12.3, *)
+func getDefaultOutputDeviceInfo() -> (name: String, transportType: UInt32, isBuiltIn: Bool)? {
+    var deviceID = AudioDeviceID(0)
+    var deviceSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+    var deviceAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain
+    )
+
+    let deviceStatus = AudioObjectGetPropertyData(
+        AudioObjectID(kAudioObjectSystemObject),
+        &deviceAddress,
+        0,
+        nil,
+        &deviceSize,
+        &deviceID
+    )
+    if deviceStatus != noErr {
+        return nil
+    }
+
+    var name: CFString = "" as CFString
+    var nameSize = UInt32(MemoryLayout<CFString>.size)
+    var nameAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioObjectPropertyName,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain
+    )
+    _ = AudioObjectGetPropertyData(
+        deviceID,
+        &nameAddress,
+        0,
+        nil,
+        &nameSize,
+        &name
+    )
+
+    var transportType: UInt32 = 0
+    var transportSize = UInt32(MemoryLayout<UInt32>.size)
+    var transportAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioDevicePropertyTransportType,
+        mScope: kAudioObjectPropertyScopeGlobal,
+        mElement: kAudioObjectPropertyElementMain
+    )
+    _ = AudioObjectGetPropertyData(
+        deviceID,
+        &transportAddress,
+        0,
+        nil,
+        &transportSize,
+        &transportType
+    )
+
+    let isBuiltIn = transportType == kAudioDeviceTransportTypeBuiltIn
+    return (name as String, transportType, isBuiltIn)
+}
 
 @available(macOS 12.3, *)
 final class Recorder: NSObject, SCStreamOutput, SCStreamDelegate {
@@ -300,11 +359,29 @@ func run() async throws {
         micOutput = nil
     }
     let outputPath = args[outputIndex + 1]
+    let metaOutput: URL?
+    if let metaIndex = args.firstIndex(of: "--meta"),
+       args.count > metaIndex + 1 {
+        metaOutput = URL(fileURLWithPath: args[metaIndex + 1])
+    } else {
+        metaOutput = nil
+    }
     let outputURL = URL(fileURLWithPath: outputPath)
 
     let content = try await SCShareableContent.current
     guard let display = content.displays.first else {
         throw NSError(domain: "Recorder", code: 3, userInfo: [NSLocalizedDescriptionKey: "No display found."])
+    }
+
+    if let metaOutput, let info = getDefaultOutputDeviceInfo() {
+        let payload: [String: Any] = [
+            "outputDeviceName": info.name,
+            "outputTransportType": info.transportType,
+            "isBuiltinSpeaker": info.isBuiltIn
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) {
+            try? data.write(to: metaOutput)
+        }
     }
 
     let recorder = try Recorder(

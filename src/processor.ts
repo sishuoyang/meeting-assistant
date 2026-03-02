@@ -94,6 +94,8 @@ export const runTranscription = async (
     "--device",
     "cpu",
     "--diarize",
+    "--threads",
+    "8",
   ];
 
   const hfToken = process.env.HF_TOKEN;

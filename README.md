@@ -106,8 +106,22 @@ npm run build
 npm start
 ```
 
-Type `stop` (or `s`) to stop recording. The pipeline will then normalize audio and
-generate transcripts in `OUTPUT_DIR`.
+Type `stop` (or `s`) to stop recording. The assistant will ask whether to
+proceed with transcription or just save the audio files.
+
+### 7) Transcribe later
+
+You can run transcription on a saved recording folder or audio file:
+
+```bash
+npm start -- --transcribe recordings/<run-folder>
+```
+
+Or target a specific audio file:
+
+```bash
+npm start -- --transcribe recordings/<run-folder>/raw_audio.m4a
+```
 
 ## Output Files
 
@@ -116,6 +130,7 @@ Each run produces a timestamped folder under `OUTPUT_DIR` containing:
 - `raw_audio.m4a`: Raw system audio recording
 - `mic_audio.m4a`: Raw microphone recording (when enabled)
 - `mixed_audio.m4a`: System + mic mix (when both exist)
+- `capture_meta.json`: Detected audio output device metadata
 - `input_fixed.wav`: 16 kHz mono WAV for ASR
 - `segments.json`: WhisperX output with alignment and diarization
 - `transcript.txt`: Human-readable transcript
@@ -140,4 +155,6 @@ Each run produces a timestamped folder under `OUTPUT_DIR` containing:
 ## Notes
 
 - Diarization requires a valid `HF_TOKEN` with access to pyannote models.
+- When output is built-in speakers, the pipeline skips mixing and uses
+  `mic_audio.m4a` to avoid double capture from speaker bleed.
 - Audio capture is macOS-only due to ScreenCaptureKit/AVFoundation.
